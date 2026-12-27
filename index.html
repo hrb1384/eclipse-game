@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#11131a">
+<title>深渊纪元 · 第一版</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10121a;color:#eee;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+#game{display:block;width:100vw;height:100dvh;background:#171b26;image-rendering:pixelated;-webkit-touch-callout:none}
+#hud{position:fixed;inset:env(safe-area-inset-top) 0 auto 0;padding:9px 10px;display:flex;gap:8px;align-items:flex-start;pointer-events:none}
+.panel{background:#10131bdc;border:1px solid #596071;border-radius:9px;padding:7px 9px;box-shadow:0 3px 12px #0008;font-size:12px}
+#stats{min-width:132px} .bar{height:7px;background:#3a2029;border-radius:5px;margin-top:4px;overflow:hidden}.fill{height:100%;background:#c64c58;width:100%}#mp{background:#263c58}#mp .fill{background:#5b9cce}
+#actions{position:fixed;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));display:flex;gap:9px;align-items:flex-end;-webkit-touch-callout:none}
+.btn{width:54px;height:54px;border-radius:50%;border:1px solid #9c9eaa;background:#202633dd;color:#fff;font-weight:700;font-size:12px;box-shadow:0 3px 10px #0009;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.btn.big{width:66px;height:66px;background:#65333b}
+#move{position:fixed;left:15px;bottom:calc(20px + env(safe-area-inset-bottom));display:flex;gap:8px;-webkit-touch-callout:none}
+#move .btn{width:58px;height:58px;font-size:21px}
+#topBtns{position:fixed;right:10px;top:calc(62px + env(safe-area-inset-top));display:flex;gap:6px;-webkit-touch-callout:none}
+.small{border:1px solid #727988;border-radius:8px;background:#171d29eF;color:#eee;padding:8px 10px;font-size:12px;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#toast{position:fixed;left:50%;top:24%;transform:translateX(-50%);background:#10131beF;border:1px solid #8a7959;padding:9px 14px;border-radius:9px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none}
+#menu{position:fixed;inset:0;background:#090b10d9;display:none;align-items:center;justify-content:center;padding:18px;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#menu .box{width:min(440px,100%);max-height:80dvh;overflow:auto;background:#171c27;border:1px solid #6a7180;border-radius:14px;padding:16px}
+h2{font-size:19px;margin:0 0 12px} .item{padding:9px;border-bottom:1px solid #353b49;font-size:13px;display:flex;justify-content:space-between;gap:10px}
+#hint{position:fixed;left:50%;bottom:calc(95px + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:11px;color:#c7c4bb;background:#11141bd9;padding:6px 9px;border-radius:7px;white-space:nowrap;pointer-events:none}
+@media(min-width:800px){#move{left:28px}#actions{right:28px}}
+</style></head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+ <div class="panel" id="stats"><b>流亡者 · Lv. <span id="lv">1</span></b><div>生命 <span id="hpv">100</span>/100</div><div class="bar"><div class="fill" id="hpbar"></div></div><div>经验 <span id="xp">0</span>/30</div><div class="bar" style="background:#26303c"><div class="fill" id="xpbar" style="background:#c6a45e;width:0%"></div></div></div>
+ <div class="panel">区域：<b id="depth">灰烬边境</b><br>木材 <span id="wood">0</span> · 石头 <span id="stone">0</span><br>金币 <span id="gold">0</span></div>
+</div>
+<div id="topBtns"><button class="small" onclick="openMenu('背包')">背包</button><button class="small" onclick="openMenu('制作')">制作</button><button class="small" onclick="saveGame();toast('已保存')">保存</button></div>
+<div id="move"><button class="btn" data-act="left">◀</button><button class="btn" data-act="right">▶</button><button class="btn" data-act="jump">↑</button></div>
+<div id="actions"><button class="btn" data-act="mine">挖掘</button><button class="btn" data-act="build">建造</button><button class="btn" data-act="bow">弓</button><button class="btn big" data-act="attack">攻击</button></div>
+<div id="hint">左右移动 · ↑跳跃 · 靠近方块挖掘 / 建造</div><div id="toast"></div>
+<div id="menu"><div class="box"><div style="display:flex;justify-content:space-between;align-items:center"><h2 id="menutitle">背包</h2><button class="small" onclick="closeMenu()">关闭</button></div><div id="menucontent"></div></div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=0,H=0,dpr=1;function resize(){dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}addEventListener('resize',resize);resize();
+const T=24,MW=240,MH=90;let world=[],entities=[],drops=[],projectiles=[],particles=[];
+const surface=17;let player={x:8*T,y:8*T,w:17,h:29,vx:0,vy:0,hp:100,lv:1,xp:0,atk:12,def:0,dir:1,on:false,weapon:'铁剑'};
+let inv={wood:0,stone:0,ore:0,gold:0,potion:2,sword:1,bow:0,armor:0};let bossDead=false,boss=null,cam={x:0,y:0};let keys={},held={};let last=0,spawnTimer=0,saveTimer=0;
+function tile(x,y){return x>=0&&x<MW&&y>=0&&y<MH?world[y][x]:1}
+function setTile(x,y,v){if(x>=0&&x<MW&&y>=0&&y<MH)world[y][x]=v}
+function generate(){
+ world=Array.from({length:MH},()=>Array(MW).fill(0));
+ for(let x=0;x<MW;x++){let s=surface+Math.floor(Math.sin(x*.11)*1.5+Math.sin(x*.037)*2);for(let y=s;y<MH;y++){let v=y===s?2:y<s+5?1:3;if(y>surface+25&&Math.random()<.035)v=4;if(y>surface+8&&Math.random()<.008)v=5;world[y][x]=v}}
+ for(let x=3;x<17;x++)for(let y=surface-5;y<surface;y++)setTile(x,y,0);
+}
+function solid(v){return v>0}
+function rectHit(x,y,w,h){let l=Math.floor(x/T),r=Math.floor((x+w-1)/T),t=Math.floor(y/T),b=Math.floor((y+h-1)/T);for(let yy=t;yy<=b;yy++)for(let xx=l;xx<=r;xx++)if(solid(tile(xx,yy)))return true;return false}
+function spawnMob(type,x,y){entities.push({type,x,y,w:type==='boss'?54:20,h:type==='boss'?58:23,hp:type==='boss'?420:type==='spider'?32:24,max:type==='boss'?420:32,vx:0,vy:0,dir:-1,cd:0,hit:0})}
+function initMobs(){entities=[];for(let i=0;i<30;i++){let x=22+Math.random()*MW-30,y=(surface-1)*T;spawnMob(Math.random()<.5?'goblin':'spider',x*T,y)}}
+generate();initMobs();
+function toast(s){let e=document.getElementById('toast');e.textContent=s;e.style.opacity=1;clearTimeout(e._t);e._t=setTimeout(()=>e.style.opacity=0,1300)}
+function gainXP(n){player.xp+=n;if(player.xp>=player.lv*30){player.xp-=player.lv*30;player.lv++;player.hp=100;player.atk+=3;toast('升级！攻击力提升')} }
+function updateHUD(){for(let [id,v] of Object.entries({lv:player.lv,hpv:Math.ceil(player.hp),xp:player.xp,wood:inv.wood,stone:inv.stone,gold:inv.gold}))document.getElementById(id).textContent=v;document.getElementById('hpbar').style.width=Math.max(0,player.hp)+'%';document.getElementById('xpbar').style.width=(player.xp/(player.lv*30)*100)+'%';let dep=player.y/T<surface?'灰烬边境':player.y/T<surface+25?'地下浅层':'地下深层';document.getElementById('depth').textContent=dep}
+function movePlayer(dt){let speed=150;player.vx=((held.right||keys.ArrowRight?1:0)-(held.left||keys.ArrowLeft?1:0))*speed;if(player.vx)player.dir=Math.sign(player.vx);player.x+=player.vx*dt;if(rectHit(player.x,player.y,player.w,player.h)){player.x-=player.vx*dt;player.vx=0}
+ player.vy=Math.min(520,player.vy+1000*dt);player.y+=player.vy*dt;if(rectHit(player.x,player.y,player.w,player.h)){player.y-=player.vy*dt;if(player.vy>0)player.on=true;player.vy=0}else player.on=false;
+ if((held.jump||keys.ArrowUp||keys[' '])&&player.on){player.vy=-390;player.on=false}
+ if(player.y>MH*T){player.y=(surface-4)*T;player.hp-=10}
+}
+function targetTile(){let px=player.x+player.w/2+player.dir*30,py=player.y+player.h/2;return {x:Math.floor(px/T),y:Math.floor(py/T)}}
+function mine(){let p=targetTile(),v=tile(p.x,p.y);if(!v){toast('这里没有方块');return}if(Math.abs(p.x*T-(player.x+player.w/2))>58||Math.abs(p.y*T-(player.y+player.h/2))>58)return;setTile(p.x,p.y,0);if(v===1||v===2)inv.wood++;else if(v===3)inv.stone++;else if(v===4)inv.ore++;else inv.gold++;toast(v===4?'获得矿石':'获得资源');}
+function build(){let p=targetTile();if(tile(p.x,p.y)!==0){toast('位置被占用');return}if(inv.wood>0){setTile(p.x,p.y,6);inv.wood--}else if(inv.stone>0){setTile(p.x,p.y,7);inv.stone--}else toast('没有建筑材料')}
+function attack(){let hit=false;for(let e of entities){let dx=e.x-(player.x+player.w/2);if(Math.abs(dx)<54&&Math.abs(e.y-player.y)<65&&Math.sign(dx)===player.dir){e.hp-=player.atk;e.hit=.15;hit=true;if(e.hp<=0){inv.gold+=e.type==='boss'?30:1+Math.floor(Math.random()*3);if(Math.random()<.25)inv.potion++;gainXP(e.type==='boss'?100:8);if(e.type==='boss'){bossDead=true;toast('深渊守卫已被击败！')}else toast('击败敌人，获得战利品')}}}entities=entities.filter(e=>e.hp>0);if(!hit)toast('挥空了')}
+function shoot(){if(inv.bow<=0){toast('尚未获得木弓');return}projectiles.push({x:player.x+player.w/2,y:player.y+12,vx:player.dir*380,life:1,damage:16})}
+function summonBoss(){if(bossDead){toast('Boss已被击败');return}if(boss){toast('深渊守卫已经出现');return}boss=true;spawnMob('boss',(player.x+player.dir*220),player.y-30);toast('深渊守卫降临！')}
+function update(dt){movePlayer(dt);spawnTimer+=dt;if(spawnTimer>5&&entities.filter(e=>e.type!=='boss').length<15){spawnTimer=0;let x=Math.max(2,Math.min(MW-2,Math.floor(player.x/T)+(Math.random()<.5?-1:1)*12));spawnMob(player.y/T>surface+4?'skeleton':'goblin',x*T,(surface-1)*T)}
+ for(let e of entities){e.cd-=dt;if(e.hit>0)e.hit-=dt;let dx=(player.x-e.x);if(Math.abs(dx)<260){e.dir=Math.sign(dx);e.vx=e.dir*(e.type==='boss'?65:42)}else e.vx=0;e.x+=e.vx*dt;if(rectHit(e.x,e.y,e.w,e.h))e.x-=e.vx*dt;e.vy=Math.min(450,e.vy+900*dt);e.y+=e.vy*dt;if(rectHit(e.x,e.y,e.w,e.h)){e.y-=e.vy*dt;e.vy=0}if(Math.abs(dx)<32&&Math.abs(player.y-e.y)<35&&e.cd<=0){player.hp-=e.type==='boss'?15:7;e.cd=e.type==='boss'?1.0:1.4;toast('受到攻击！')}}
+ for(let p of projectiles){p.x+=p.vx*dt;p.life-=dt;for(let e of entities)if(Math.abs(p.x-e.x)<18&&Math.abs(p.y-e.y)<30){e.hp-=p.damage;p.life=0}}
+ projectiles=projectiles.filter(p=>p.life>0);if(player.hp<=0){player.hp=100;player.x=8*T;player.y=(surface-4)*T;toast('你倒下了，已返回营地')}
+ if(player.y/T>surface+25&&!boss&&!bossDead&&player.x/T>35&&player.x/T<MW-10&&Math.random()<.0007)summonBoss();
+ updateHUD();saveTimer+=dt;if(saveTimer>15){saveTimer=0;saveGame(true)}
+}
+function draw(){ctx.clearRect(0,0,W,H);let scale=Math.min(1.35,Math.max(.8,W/700));let viewW=W/scale,viewH=H/scale;cam.x=Math.max(0,Math.min(MW*T-viewW,player.x-viewW*.42));cam.y=Math.max(0,Math.min(MH*T-viewH,player.y-viewH*.55));ctx.save();ctx.scale(scale,scale);ctx.translate(-cam.x,-cam.y);
+ let sx=Math.floor(cam.x/T)-1,ex=Math.ceil((cam.x+viewW)/T)+1,sy=Math.floor(cam.y/T)-1,ey=Math.ceil((cam.y+viewH)/T)+1;
+ let grad=ctx.createLinearGradient(0,0,0,MH*T);grad.addColorStop(0,'#202a39');grad.addColorStop(.35,'#171c2a');grad.addColorStop(1,'#090b13');ctx.fillStyle=grad;ctx.fillRect(cam.x,cam.y,viewW,viewH);
+ for(let y=Math.max(0,sy);y<Math.min(MH,ey);y++)for(let x=Math.max(0,sx);x<Math.min(MW,ex);x++){let v=tile(x,y);if(!v)continue;let colors={1:'#73513c',2:'#557b4c',3:'#555866',4:'#92784d',5:'#c29b4d',6:'#815b3c',7:'#737987'};ctx.fillStyle=colors[v]||'#555';ctx.fillRect(x*T,y*T,T,T);ctx.fillStyle='#ffffff12';ctx.fillRect(x*T,y*T,T,3);if(v===4){ctx.fillStyle='#c9a65d';ctx.fillRect(x*T+7,y*T+7,7,7)}}
+ ctx.fillStyle='#111723';for(let i=0;i<9;i++){let x=((i*370-cam.x*.25)% (MW*T)+MW*T)%(MW*T);ctx.fillRect(x,surface*T-95,18,95)}
+ for(let d of drops){ctx.fillStyle='#d5b66d';ctx.fillRect(d.x,d.y,8,8)}
+ for(let e of entities){ctx.fillStyle=e.hit>0?'#fff':e.type==='boss'?'#742d3b':e.type==='spider'?'#6c596c':e.type==='skeleton'?'#c5c0ae':'#62834e';ctx.fillRect(e.x,e.y,e.w,e.h);ctx.fillStyle='#17131a';ctx.fillRect(e.x+3,e.y+5,e.w-6,4);ctx.fillStyle='#b84b52';ctx.fillRect(e.x+3,e.y+5,(e.w-6)*Math.max(0,e.hp/e.max),4);if(e.type==='boss'){ctx.fillStyle='#e7c2a2';ctx.font='12px sans-serif';ctx.fillText('深渊守卫',e.x-5,e.y-8)}}
+ for(let p of projectiles){ctx.fillStyle='#e6d39a';ctx.fillRect(p.x,p.y,12,4)}
+ ctx.fillStyle='#d5c9b2';ctx.fillRect(player.x,player.y,player.w,player.h);ctx.fillStyle='#75414a';ctx.fillRect(player.x+2,player.y+8,player.w-4,14);ctx.fillStyle='#e0b66b';ctx.fillRect(player.x+(player.dir>0?12:2),player.y+5,4,4);
+ ctx.strokeStyle='#d7d1c5';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(player.x+player.w/2,player.y+17);ctx.lineTo(player.x+player.w/2+player.dir*25,player.y+13);ctx.stroke();
+ ctx.restore();
+}
+function loop(t){let dt=Math.min(.032,(t-last)/1000||0);last=t;update(dt);draw();requestAnimationFrame(loop)}requestAnimationFrame(loop);
+function saveGame(silent=false){try{let data={player,inv,world,bossDead,entities:entities.filter(e=>e.type==='boss')};localStorage.setItem('eclipse_mvp_save',JSON.stringify(data));if(!silent)toast('存档成功')}catch(e){toast('存档失败：空间不足')}}
+function loadGame(){try{let raw=localStorage.getItem('eclipse_mvp_save');if(!raw)return;let d=JSON.parse(raw);if(d.world&&d.world.length===MH){world=d.world;player={...player,...d.player};inv={...inv,...d.inv};bossDead=!!d.bossDead;entities=d.entities||[];toast('已读取本地存档')}}catch(e){toast('存档读取失败')}}
+loadGame();
+function openMenu(title){document.getElementById('menutitle').textContent=title;let c=document.getElementById('menucontent');if(title==='背包'){c.innerHTML=Object.entries(inv).map(([k,v])=>`<div class="item"><span>${({wood:'木材',stone:'石块',ore:'矿石',gold:'金币',potion:'生命药水',sword:'铁剑',bow:'木弓',armor:'护甲'}[k]||k)}</span><b>${v}</b></div>`).join('')+`<div class="item"><span>当前武器</span><b>${player.weapon}</b></div><button class="small" onclick="equipBow()">装备木弓</button><button class="small" onclick="usePotion()">使用药水</button>`}
+ else{c.innerHTML=`<div class="item"><span>木弓</span><b>木材 8 · 石头 2</b></div><button class="small" onclick="craftBow()">制作木弓</button><div class="item"><span>生命药水</span><b>矿石 3 · 金币 2</b></div><button class="small" onclick="craftPotion()">制作生命药水</button><div class="item"><span>召唤深渊守卫</span><b>地下深层</b></div><button class="small" onclick="summonBoss()">召唤 Boss</button>`}
+ document.getElementById('menu').style.display='flex'}
+function closeMenu(){document.getElementById('menu').style.display='none'}
+function equipBow(){if(inv.bow){player.weapon='木弓';toast('已装备木弓')}else toast('还没有木弓');openMenu('背包')}
+function usePotion(){if(inv.potion>0&&player.hp<100){inv.potion--;player.hp=Math.min(100,player.hp+45);toast('恢复生命')}else toast('无法使用');openMenu('背包')}
+function craftBow(){if(inv.wood>=8&&inv.stone>=2){inv.wood-=8;inv.stone-=2;inv.bow=1;toast('制作成功：木弓')}else toast('材料不足');openMenu('制作')}
+function craftPotion(){if(inv.ore>=3&&inv.gold>=2){inv.ore-=3;inv.gold-=2;inv.potion++;toast('制作成功');openMenu('制作')}else toast('材料不足');openMenu('制作')}
+window.openMenu=openMenu;window.closeMenu=closeMenu;window.saveGame=saveGame;window.equipBow=equipBow;window.usePotion=usePotion;window.craftBow=craftBow;window.craftPotion=craftPotion;
+function action(a){if(a==='left'||a==='right'||a==='jump'){held[a]=true;return}if(a==='mine')mine();if(a==='build')build();if(a==='attack')attack();if(a==='bow')shoot();updateHUD()}
+document.querySelectorAll('[data-act]').forEach(b=>{let a=b.dataset.act;b.addEventListener('pointerdown',e=>{e.preventDefault();action(a)});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>{held[a]=false}))});
+addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('selectstart',e=>e.preventDefault());
+addEventListener('keydown',e=>{keys[e.key]=true;if([' ','ArrowUp','ArrowDown'].includes(e.key))e.preventDefault();if(e.key==='j')attack();if(e.key==='k')mine();if(e.key==='l')build()});addEventListener('keyup',e=>keys[e.key]=false);
+canvas.addEventListener('pointerdown',e=>{let wx=e.clientX/(Math.min(1.35,Math.max(.8,W/700)))+cam.x,wy=e.clientY/(Math.min(1.35,Math.max(.8,W/700)))+cam.y;let tx=Math.floor(wx/T),ty=Math.floor(wy/T);if(tile(tx,ty)){if(Math.abs(tx*T-player.x)<95&&Math.abs(ty*T-player.y)<95){setTile(tx,ty,0);if(ty<surface+5)inv.wood++;else inv.stone++}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)saveGame(true)});
+})();
+</script></body></html>
