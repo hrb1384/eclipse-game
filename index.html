@@ -1,0 +1,1584 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#11131a">
+<title>深渊纪元 Abyss Age · V2 Phase 2-Prep (R5 Hardened)</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#10121a;color:#eee;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+#game{display:block;width:100vw;height:100dvh;background:#171b26;image-rendering:pixelated;-webkit-touch-callout:none}
+#hud{position:fixed;inset:env(safe-area-inset-top) 0 auto 0;padding:9px 10px;display:flex;gap:8px;align-items:flex-start;pointer-events:none;flex-wrap:wrap;z-index:10}
+.panel{background:#10131be6;border:1px solid #596071;border-radius:9px;padding:7px 9px;box-shadow:0 3px 12px #0008;font-size:12px}
+#stats{min-width:162px}
+.bar{height:7px;background:#3a2029;border-radius:5px;margin-top:4px;overflow:hidden}
+.fill{height:100%;background:#c64c58;width:100%;transition:width .12s}
+#actions{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));display:flex;gap:9px;align-items:flex-end;-webkit-touch-callout:none;z-index:12}
+.btn{width:54px;height:54px;border-radius:50%;border:1px solid #9c9eaa;background:#202633e6;color:#fff;font-weight:700;font-size:12px;box-shadow:0 3px 10px #0009;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.btn.big{width:66px;height:66px;background:#65333b}
+#move{position:fixed;left:calc(15px + env(safe-area-inset-left));bottom:calc(20px + env(safe-area-inset-bottom));display:flex;gap:8px;-webkit-touch-callout:none;z-index:12}
+#move .btn{width:58px;height:58px;font-size:21px}
+#topBtns{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(62px + env(safe-area-inset-top));display:flex;gap:6px;-webkit-touch-callout:none;z-index:14}
+.small{border:1px solid #727988;border-radius:8px;background:#171d29f2;color:#eee;padding:8px 10px;font-size:12px;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#toast{position:fixed;left:50%;top:22%;transform:translateX(-50%);background:#10131bf2;border:1px solid #8a7959;padding:9px 14px;border-radius:9px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:30;max-width:86vw;text-align:center}
+#bossBar{position:fixed;left:50%;top:calc(108px + env(safe-area-inset-top));transform:translateX(-50%);width:min(340px,78vw);background:#161018e6;border:1px solid #9a4756;border-radius:8px;padding:6px 10px;display:none;pointer-events:none;z-index:15}
+#bossBar .title{font-size:12px;color:#f0c6c6;display:flex;justify-content:space-between;margin-bottom:4px}
+#menu{position:fixed;inset:0;background:#090b10e6;display:none;align-items:center;justify-content:center;padding:18px;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;z-index:40}
+#menu .box{width:min(480px,100%);max-height:82dvh;overflow:auto;background:#171c27;border:1px solid #6a7180;border-radius:14px;padding:16px}
+h2{font-size:18px;margin:0}
+.item{padding:8px 4px;border-bottom:1px solid #353b49;font-size:13px;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.rowBtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#hint{position:fixed;left:50%;bottom:calc(95px + env(safe-area-inset-bottom));transform:translateX(-50%);font-size:11px;color:#c7c4bb;background:#11141be6;padding:6px 9px;border-radius:7px;white-space:nowrap;pointer-events:none;z-index:10}
+@media(min-width:800px){#move{left:calc(28px + env(safe-area-inset-left))}#actions{right:calc(28px + env(safe-area-inset-right))}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud">
+  <div class="panel" id="stats">
+    <b>流亡者 · Lv.<span id="lv">1</span></b>
+    <div>生命 <span id="hpv">100</span>/<span id="hpmax">100</span> · 攻 <span id="atkv">12</span> · 防 <span id="defv">0</span></div>
+    <div class="bar"><div class="fill" id="hpbar"></div></div>
+    <div>经验 <span id="xp">0</span>/<span id="xpneed">30</span> · 点 <span id="pts">0</span></div>
+    <div class="bar" style="background:#26303c"><div class="fill" id="xpbar" style="background:#c6a45e;width:0%"></div></div>
+  </div>
+  <div class="panel">
+    区域：<b id="depth">灰烬边境</b> · 强化 <b>+<span id="enhLv">0</span>/3</b><br>
+    木材 <span id="wood">0</span> · 石头 <span id="stone">0</span> · 矿石 <span id="ore">0</span> · 金币 <span id="gold">0</span>
+  </div>
+</div>
+<div id="bossBar">
+  <div class="title"><span id="bossName">深渊守卫</span><span id="bossHpText">0/0</span></div>
+  <div class="bar" style="margin-top:0;height:9px"><div class="fill" id="bossHpFill" style="background:#d44858"></div></div>
+</div>
+<div id="topBtns">
+  <button class="small" onclick="openMenu('背包')">背包</button>
+  <button class="small" onclick="openMenu('装备')">装备</button>
+  <button class="small" onclick="openMenu('制作')">制作</button>
+  <button class="small" onclick="saveGame(false)">保存</button>
+</div>
+<div id="move">
+  <button class="btn" data-act="left">◀</button>
+  <button class="btn" data-act="right">▶</button>
+  <button class="btn" data-act="jump">↑</button>
+</div>
+<div id="actions">
+  <button class="btn" data-act="mine">挖掘</button>
+  <button class="btn" data-act="build">建造</button>
+  <button class="btn" data-act="bow">弓</button>
+  <button class="btn big" data-act="attack">攻击</button>
+</div>
+<div id="hint">左右移动 · ↑跳跃 · 挖掘/点击近处方块 · 拾取掉落</div>
+<div id="toast"></div>
+<div id="menu">
+  <div class="box">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h2 id="menutitle">背包</h2>
+      <button class="small" onclick="closeMenu()">关闭</button>
+    </div>
+    <div id="menucontent"></div>
+  </div>
+</div>
+<script>
+(()=>{
+const SAVE_KEY_V2='abyss_age_v2_save_v1';
+const SAVE_KEY_V2_BAK='abyss_age_v2_save_bak_latest';
+const SAVE_KEY_LEGACY='eclipse_mvp_save';
+const SAVE_BACKUP_LEGACY_LATEST='eclipse_mvp_save_bak_latest';
+const SAVE_BACKUP_LEGACY_PREFIX='eclipse_mvp_save_bak_';
+const WORLD_SEED=13842026;
+const MAX_WEAPON_ENHANCE=3;
+const MINING_MILESTONE_TARGET=30;
+const MINING_MILESTONE_GOLD=5;
+const netSession={mode:'offline-ready',roomId:null,pingMs:null}; // 离线占位，未实现联机
+
+const MAX_ENTITIES=36;
+const MAX_PROJECTILES=24;
+const MAX_DROPS=70;
+const MAX_PARTICLES=90;
+const VALID_MOB_TYPES=new Set(['goblin','spider','skeleton','boss']);
+const VALID_DROP_KINDS=new Set(['wood','stone','ore','gold','potion']);
+const EQUIP_SLOT_KEYS=['weapon','helmet','chest','legs','boots','ring','necklace'];
+const EQUIP_SLOT_LABELS={
+  weapon:'武器槽',helmet:'头盔槽',chest:'胸甲槽',
+  legs:'护腿槽',boots:'战靴槽',ring:'戒指槽',necklace:'项链槽'
+};
+const SLOT_PRESETS={
+  weapon:{name:'边境战刃',hp:0,atk:5,def:0},
+  helmet:{name:'铁皮兜帽',hp:10,atk:0,def:3},
+  chest:{name:'灰烬胸甲',hp:25,atk:0,def:7},
+  legs:{name:'旅人护腿',hp:12,atk:0,def:4},
+  boots:{name:'行军长靴',hp:8,atk:0,def:2},
+  ring:{name:'余烬指环',hp:5,atk:3,def:1},
+  necklace:{name:'守望护符',hp:15,atk:2,def:2}
+};
+
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=0,H=0,dpr=1;
+function resize(){
+  dpr=Math.min(devicePixelRatio||1,2);
+  W=innerWidth;H=innerHeight;
+  canvas.width=W*dpr;canvas.height=H*dpr;
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+addEventListener('resize',resize);resize();
+
+const T=24,MW=240,MH=90,surface=17;
+let world=[],entities=[],drops=[],projectiles=[],particles=[];
+let nextEntityId=1,nextDropId=1,mobsInitialized=false;
+
+function createDefaultEquipSlots(){
+  return {weapon:null,helmet:null,chest:null,legs:null,boots:null,ring:null,necklace:null};
+}
+
+let player={
+  x:8*T,y:(surface-4)*T,w:17,h:29,vx:0,vy:0,
+  hp:100,lv:1,xp:0,
+  baseAtk:12,baseDef:0,baseMaxHp:100,
+  dir:1,on:false,weapon:'铁剑',weaponEnhance:0,
+  invuln:0,atkCd:0,bowCd:0,statPoints:0,
+  isDead:false,respawnTimer:0
+};
+let equipSlots=createDefaultEquipSlots();
+let inv={wood:0,stone:0,ore:0,gold:0,potion:2,sword:1,bow:0,armor:0};
+let bossState={defeated:false,activeId:null,kills:0,rewardClaimed:false};
+let quests={firstBossKilled:false,blocksMined:0,mobsSlain:0,miningMilestone30Claimed:false};
+let cam={x:0,y:0},keys={},held={},last=0,spawnTimer=0,saveTimer=0,hudDirty=true,saveDirty=false;
+let menuPaused=false,bgPaused=false;
+let storageAvailable=false,storageWarned=false;
+
+function isGamePaused(){return menuPaused||bgPaused;}
+function clearHeldInputs(){held={};keys={};}
+
+function seededRand(seed){
+  let s=(seed>>>0)||1;
+  return ()=>{
+    s=(s*1664525+1013904223)>>>0;
+    return s/4294967296;
+  };
+}
+function isFiniteNum(v){return typeof v==='number'&&Number.isFinite(v);}
+function isPosInt(v){return typeof v==='number'&&Number.isInteger(v)&&v>0;}
+function clampNum(v,min,max,fallback){return isFiniteNum(v)?Math.min(max,Math.max(min,v)):fallback;}
+
+function probeStorage(){
+  try{
+    const k='__abyss_probe__';
+    localStorage.setItem(k,'1');
+    localStorage.removeItem(k);
+    storageAvailable=true;
+  }catch(_){storageAvailable=false;}
+}
+function safeGet(key){
+  if(!storageAvailable)return null;
+  try{return localStorage.getItem(key);}catch(_){return null;}
+}
+function safeSet(key,val){
+  if(!storageAvailable)return false;
+  try{localStorage.setItem(key,val);return true;}catch(_){return false;}
+}
+function safeRemove(key){
+  if(!storageAvailable)return false;
+  try{localStorage.removeItem(key);return true;}catch(_){return false;}
+}
+
+function xpNeedFor(lv){return Math.max(30,lv*30);}
+
+function computeStatsFor(pObj,slotsObj,invObj,weaponName){
+  const baseHp=pObj.baseMaxHp+(pObj.lv-1)*10;
+  const baseAtk=pObj.baseAtk+(pObj.lv-1)*3;
+  const baseDef=pObj.baseDef;
+  let slotHp=0,slotAtk=0,slotDef=0;
+  for(const k of EQUIP_SLOT_KEYS){
+    const item=slotsObj&&slotsObj[k];
+    if(item&&typeof item==='object'){
+      slotHp+=clampNum(item.hp,0,500,0);
+      slotAtk+=clampNum(item.atk,0,300,0);
+      slotDef+=clampNum(item.def,0,300,0);
+    }
+  }
+  const enhLv=Math.floor(clampNum(pObj.weaponEnhance,0,MAX_WEAPON_ENHANCE,0));
+  const enhanceAtk=enhLv*4;
+  const equipHp=((invObj&&invObj.armor)||0)*6+slotHp;
+  const equipAtk=(weaponName==='铁剑'?4:(weaponName==='木弓'?2:0))+enhanceAtk+slotAtk;
+  const equipDef=((invObj&&invObj.armor)||0)*3+slotDef;
+  const maxHp=Math.max(50,baseHp+equipHp);
+  const atk=Math.max(1,baseAtk+equipAtk);
+  const def=Math.max(0,baseDef+equipDef);
+  const dr=def/(def+80);
+  return {maxHp,atk,def,dr,enhanceLv:enhLv};
+}
+function computeStats(){
+  return computeStatsFor(player,equipSlots,inv,player.weapon);
+}
+function syncHpClamp(){
+  const st=computeStats();
+  if(player.isDead){player.hp=0;return;}
+  if(player.hp>st.maxHp)player.hp=st.maxHp;
+  if(player.hp<0)player.hp=0;
+}
+
+function tile(x,y){return (x>=0&&x<MW&&y>=0&&y<MH)?world[y][x]:1;}
+function setTile(x,y,v){if(x>=0&&x<MW&&y>=0&&y<MH)world[y][x]=v;}
+function solid(v){return v>0;}
+
+function validateWorld(w){
+  if(!Array.isArray(w)||w.length!==MH)return false;
+  for(let y=0;y<MH;y++){
+    const row=w[y];
+    if(!Array.isArray(row)||row.length!==MW)return false;
+    for(let x=0;x<MW;x++){
+      const v=row[x];
+      if(typeof v!=='number'||!Number.isFinite(v)||v<0||v>7||!Number.isInteger(v))return false;
+    }
+  }
+  return true;
+}
+
+function carveCave(rng,cx,cy,rx,ry){
+  for(let y=Math.max(2,cy-ry);y<=Math.min(MH-3,cy+ry);y++){
+    for(let x=Math.max(2,cx-rx);x<=Math.min(MW-3,cx+rx);x++){
+      const nx=(x-cx)/rx,ny=(y-cy)/ry;
+      if(nx*nx+ny*ny<=0.88+rng()*0.22)world[y][x]=0;
+    }
+  }
+  const floorY=Math.min(MH-3,cy+ry);
+  for(let x=Math.max(2,cx-Math.floor(rx*0.7));x<=Math.min(MW-3,cx+Math.floor(rx*0.7));x++){
+    world[floorY][x]=3;
+  }
+}
+
+function carveShaft(xStart,yStart,xEnd,yEnd,radius){
+  const steps=Math.max(Math.abs(xEnd-xStart),Math.abs(yEnd-yStart),1);
+  for(let i=0;i<=steps;i++){
+    const t=i/steps;
+    const cx=Math.round(xStart+(xEnd-xStart)*t);
+    const cy=Math.round(yStart+(yEnd-yStart)*t);
+    for(let dy=-radius;dy<=radius;dy++){
+      for(let dx=-radius;dx<=radius;dx++){
+        if(dx*dx+dy*dy<=radius*radius+1)setTile(cx+dx,cy+dy,0);
+      }
+    }
+  }
+}
+
+function generate(){
+  const rng=seededRand(WORLD_SEED);
+  world=Array.from({length:MH},()=>Array(MW).fill(0));
+  const surfHeights=new Array(MW);
+  for(let x=0;x<MW;x++){
+    const s=surface+Math.floor(Math.sin(x*.11)*1.5+Math.sin(x*.037)*2);
+    surfHeights[x]=s;
+    for(let y=s;y<MH;y++){
+      let v=y===s?2:(y<s+5?1:3);
+      if(y>surface+25&&rng()<.035)v=4;
+      if(y>surface+8&&rng()<.008)v=5;
+      world[y][x]=v;
+    }
+  }
+  const shallowCaves=[];
+  const deepCaves=[];
+  for(let i=0;i<18;i++){
+    const cx=20+Math.floor(rng()*(MW-40));
+    const cy=surface+8+Math.floor(rng()*14);
+    const rx=5+Math.floor(rng()*4);
+    const ry=3+Math.floor(rng()*2);
+    carveCave(rng,cx,cy,rx,ry);
+    shallowCaves.push({x:cx,y:cy});
+  }
+  for(let i=0;i<20;i++){
+    const cx=24+Math.floor(rng()*(MW-48));
+    const cy=surface+30+Math.floor(rng()*(MH-surface-38));
+    const rx=6+Math.floor(rng()*5);
+    const ry=3+Math.floor(rng()*2);
+    carveCave(rng,cx,cy,rx,ry);
+    deepCaves.push({x:cx,y:cy});
+  }
+  const entryX=28;
+  carveShaft(entryX,surfHeights[entryX]-2,entryX,shallowCaves[0].y,2);
+  for(let i=0;i<shallowCaves.length-1;i++){
+    carveShaft(shallowCaves[i].x,shallowCaves[i].y,shallowCaves[i+1].x,shallowCaves[i+1].y,2);
+  }
+  carveShaft(shallowCaves[shallowCaves.length-1].x,shallowCaves[shallowCaves.length-1].y,deepCaves[0].x,deepCaves[0].y,2);
+  for(let i=0;i<deepCaves.length-1;i++){
+    carveShaft(deepCaves[i].x,deepCaves[i].y,deepCaves[i+1].x,deepCaves[i+1].y,2);
+  }
+  for(let x=3;x<17;x++)for(let y=surface-5;y<surface;y++)setTile(x,y,0);
+}
+
+function rectHit(x,y,w,h){
+  const l=Math.floor(x/T),r=Math.floor((x+w-1)/T),t=Math.floor(y/T),b=Math.floor((y+h-1)/T);
+  for(let yy=t;yy<=b;yy++)for(let xx=l;xx<=r;xx++)if(solid(tile(xx,yy)))return true;
+  return false;
+}
+
+function hasFootSupport(x,y,w,h){
+  const footY=Math.floor((y+h+2)/T);
+  const leftX=Math.floor(x/T);
+  const rightX=Math.floor((x+w-1)/T);
+  for(let xx=leftX;xx<=rightX;xx++){
+    if(solid(tile(xx,footY)))return true;
+  }
+  return false;
+}
+
+function hasValidCavityAt(x,y,w,h,isBoss=false){
+  if(x<T||x+w>MW*T-T||y<T||y+h>MH*T-T)return false;
+  if(rectHit(x,y,w,h))return false;
+  const headClear=isBoss?T*2:T;
+  if(rectHit(x,y-headClear,w,headClear))return false;
+  return hasFootSupport(x,y,w,h);
+}
+
+function findSafeSpawnPos(preferX,preferY,w,h,allowPlayerOverlap=false,isBoss=false){
+  const bx=clampNum(preferX,T*2,MW*T-w-T*2,8*T);
+  const by=clampNum(preferY,T*2,MH*T-h-T*2,(surface-4)*T);
+  const radii=[0,1,2,3,5,8,12];
+  for(const r of radii){
+    const step=r===0?0:T*r;
+    const candidates=[
+      [0,0],[0,-step],[step,0],[-step,0],[step,-step],[-step,-step],[0,-step*2],[step,step],[-step,step]
+    ];
+    for(const [ox,oy] of candidates){
+      const x=clampNum(bx+ox,T*2,MW*T-w-T*2,bx);
+      const y=clampNum(by+oy,T*2,MH*T-h-T*2,by);
+      if(!hasValidCavityAt(x,y,w,h,isBoss))continue;
+      if(!allowPlayerOverlap){
+        const overlap=x<player.x+player.w+10&&x+w+10>player.x&&y<player.y+player.h+10&&y+h+10>player.y;
+        if(overlap)continue;
+      }
+      return {x,y};
+    }
+  }
+  return null;
+}
+
+function scanCaveSpawns(){
+  const cavities=[];
+  for(let y=surface+4;y<MH-6;y+=3){
+    for(let x=18;x<MW-18;x+=4){
+      const px=x*T,py=(y-1)*T;
+      if(hasValidCavityAt(px,py,20,23,false)){
+        cavities.push({x:px,y:py,depth:y-surface});
+      }
+    }
+  }
+  return cavities;
+}
+
+function spawnMob(type,x,y,forcedId,ignoreCap=false){
+  if(!VALID_MOB_TYPES.has(type))return null;
+  if(!ignoreCap&&entities.length>=MAX_ENTITIES)return null;
+  const isBoss=type==='boss';
+  if(isBoss&&entities.some(e=>!e.dead&&e.type==='boss'))return null;
+  const w=isBoss?54:20,h=isBoss?58:23;
+  const pos=findSafeSpawnPos(x,y,w,h,false,isBoss);
+  if(!pos)return null;
+  const maxHp=isBoss?420:(type==='spider'?32:(type==='skeleton'?36:24));
+  let id=isPosInt(forcedId)?forcedId:nextEntityId++;
+  if(entities.some(e=>e.id===id))id=nextEntityId++;
+  if(id>=nextEntityId)nextEntityId=id+1;
+  const ent={
+    id,type,x:pos.x,y:pos.y,w,h,
+    hp:maxHp,max:maxHp,vx:0,vy:0,dir:-1,cd:0,hit:0,dead:false,
+    stuck:0,jumpFailCount:0,jumpCooldown:0,
+    _lastSaveX:pos.x,_lastSaveY:pos.y,
+    name:isBoss?'深渊守卫':type
+  };
+  entities.push(ent);
+  if(isBoss)bossState.activeId=ent.id;
+  saveDirty=true;
+  return ent;
+}
+
+function initSeededMobs(){
+  const rng=seededRand(WORLD_SEED+99);
+  const cavities=scanCaveSpawns();
+  entities=[];
+  let spawnedCount=0;
+  const targetCount=20;
+  for(let attempt=0;attempt<targetCount*5&&spawnedCount<targetCount;attempt++){
+    let tx,ty,type;
+    if(cavities.length>0&&attempt%3!==0){
+      const c=cavities[Math.floor(rng()*cavities.length)];
+      tx=c.x;ty=c.y;
+      type=c.depth>25?(rng()<.7?'skeleton':'spider'):'spider';
+    }else{
+      tx=(20+Math.floor(rng()*(MW-32)))*T;
+      ty=(surface-2)*T;
+      type=rng()<.65?'goblin':'spider';
+    }
+    const created=spawnMob(type,tx,ty,undefined,false);
+    if(created)spawnedCount++;
+  }
+  mobsInitialized=spawnedCount>0;
+  return spawnedCount;
+}
+
+function spawnParticles(x,y,color,count){
+  for(let i=0;i<count;i++){
+    if(particles.length>=MAX_PARTICLES)particles.shift();
+    particles.push({x,y,vx:(Math.random()-.5)*140,vy:-40-Math.random()*110,life:.35+Math.random()*.25,color});
+  }
+}
+
+function spawnDrop(kind,amount,x,y){
+  if(!VALID_DROP_KINDS.has(kind)||!isPosInt(amount))return;
+  const existing=drops.find(d=>d.kind===kind&&Math.hypot(d.x-x,d.y-y)<26);
+  if(existing){
+    existing.amount+=amount;existing.life=45;existing._lastSaveLife=existing.life;saveDirty=true;return;
+  }
+  if(drops.length>=MAX_DROPS)drops.shift();
+  const id=nextDropId++;
+  const dx=clampNum(x,T,MW*T-T,8*T);
+  const dy=clampNum(y,T,MH*T-T,(surface-2)*T);
+  const dr={
+    id,kind,amount,
+    x:dx,y:dy,vx:(Math.random()-.5)*110,vy:-160,life:45,
+    _lastSaveX:dx,_lastSaveY:dy,_lastSaveAmt:amount,_lastSaveLife:45
+  };
+  drops.push(dr);
+  saveDirty=true;
+}
+
+function toast(s){
+  const e=document.getElementById('toast');
+  e.textContent=s;e.style.opacity=1;
+  clearTimeout(e._t);e._t=setTimeout(()=>e.style.opacity=0,1800);
+}
+
+function gainXP(n){
+  if(!isFiniteNum(n)||n<=0)return;
+  player.xp+=Math.floor(n);
+  let leveled=false;
+  while(player.xp>=xpNeedFor(player.lv)){
+    player.xp-=xpNeedFor(player.lv);
+    player.lv++;
+    player.statPoints=(player.statPoints||0)+2;
+    const st=computeStats();
+    player.hp=st.maxHp;
+    leveled=true;
+  }
+  if(leveled){toast(`升级！达到 Lv.${player.lv}，获得属性点`);saveDirty=true;}
+  hudDirty=true;
+}
+
+function applyPlayerDamage(rawDmg,sourceLabel){
+  if(player.isDead||player.invuln>0)return;
+  const st=computeStats();
+  const dmg=Math.max(1,Math.round(rawDmg*(1-st.dr)));
+  player.hp=Math.max(0,player.hp-dmg);
+  player.invuln=0.65;
+  spawnParticles(player.x+player.w/2,player.y+player.h/2,'#d95f6b',5);
+  toast(`${sourceLabel}造成 ${dmg} 点伤害`);
+  if(player.hp<=0&&!player.isDead){
+    player.isDead=true;
+    player.respawnTimer=1.5;
+    player.vx=0;player.vy=0;
+    toast('你倒下了，正在返回营地...');
+  }
+  saveDirty=true;hudDirty=true;
+}
+
+function killEntity(e){
+  if(!e||e.dead)return;
+  e.dead=true;e.hp=0;
+  quests.mobsSlain=(quests.mobsSlain||0)+1;
+  saveDirty=true;
+  const isBoss=e.type==='boss';
+  spawnParticles(e.x+e.w/2,e.y+e.h/2,isBoss?'#e06d7a':'#c8b58a',isBoss?14:6);
+  const goldGain=isBoss?30:(1+Math.floor(Math.random()*3));
+  spawnDrop('gold',goldGain,e.x+e.w/2,e.y+e.h/2);
+  if(Math.random()<.25)spawnDrop('potion',1,e.x+e.w/2+8,e.y+e.h/2);
+  gainXP(isBoss?100:8);
+  if(isBoss){
+    if(bossState.activeId===e.id)bossState.activeId=null;
+    bossState.defeated=true;
+    bossState.kills=(bossState.kills||0)+1;
+    if(!quests.firstBossKilled&&!bossState.rewardClaimed){
+      bossState.rewardClaimed=true;
+      quests.firstBossKilled=true;
+      inv.gold+=25;inv.ore+=4;
+      toast('首杀深渊守卫！额外获得 25 金币与 4 矿石');
+    }else{
+      toast('深渊守卫已被击败，获得常规战利品');
+    }
+  }else{
+    toast('击败敌人，掉落战利品');
+  }
+  hudDirty=true;
+}
+
+function updateHUD(){
+  syncHpClamp();
+  const st=computeStats();
+  const need=xpNeedFor(player.lv);
+  document.getElementById('lv').textContent=player.lv;
+  document.getElementById('hpv').textContent=Math.ceil(player.hp);
+  document.getElementById('hpmax').textContent=st.maxHp;
+  document.getElementById('atkv').textContent=st.atk;
+  document.getElementById('defv').textContent=st.def;
+  document.getElementById('xp').textContent=player.xp;
+  document.getElementById('xpneed').textContent=need;
+  document.getElementById('pts').textContent=player.statPoints||0;
+  document.getElementById('enhLv').textContent=st.enhanceLv;
+  document.getElementById('wood').textContent=inv.wood;
+  document.getElementById('stone').textContent=inv.stone;
+  document.getElementById('ore').textContent=inv.ore;
+  document.getElementById('gold').textContent=inv.gold;
+  document.getElementById('hpbar').style.width=Math.max(0,Math.min(100,player.hp/st.maxHp*100))+'%';
+  document.getElementById('xpbar').style.width=Math.max(0,Math.min(100,player.xp/need*100))+'%';
+  const dep=player.y/T<surface?'灰烬边境':(player.y/T<surface+25?'地下浅层':'地下深层');
+  document.getElementById('depth').textContent=dep;
+
+  const bossEnt=entities.find(e=>!e.dead&&e.type==='boss'&&e.id===bossState.activeId)||entities.find(e=>!e.dead&&e.type==='boss');
+  const bossBar=document.getElementById('bossBar');
+  if(bossEnt){
+    bossState.activeId=bossEnt.id;
+    bossBar.style.display='block';
+    document.getElementById('bossName').textContent=bossEnt.name||'深渊守卫';
+    document.getElementById('bossHpText').textContent=`${Math.max(0,Math.ceil(bossEnt.hp))}/${bossEnt.max}`;
+    document.getElementById('bossHpFill').style.width=Math.max(0,bossEnt.hp/bossEnt.max*100)+'%';
+  }else{
+    bossState.activeId=null;
+    bossBar.style.display='none';
+  }
+}
+
+function movePlayer(dt){
+  if(player.isDead){
+    player.respawnTimer-=dt;
+    if(player.respawnTimer<=0){
+      const st=computeStats();
+      const safePos=findSafeSpawnPos(8*T,(surface-4)*T,player.w,player.h,true,false)||{x:8*T,y:(surface-4)*T};
+      player.isDead=false;player.hp=st.maxHp;
+      player.x=safePos.x;player.y=safePos.y;player.vx=0;player.vy=0;player.invuln=1.2;
+      toast('已返回营地');hudDirty=true;saveDirty=true;
+    }
+    return;
+  }
+  const prevX=player.x,prevY=player.y;
+  const speed=150;
+  player.vx=((held.right||keys.ArrowRight?1:0)-(held.left||keys.ArrowLeft?1:0))*speed;
+  if(player.vx)player.dir=Math.sign(player.vx);
+  player.x+=player.vx*dt;
+  if(rectHit(player.x,player.y,player.w,player.h)){player.x=prevX;player.vx=0;}
+  player.vy=Math.min(520,player.vy+1000*dt);
+  player.y+=player.vy*dt;
+  if(rectHit(player.x,player.y,player.w,player.h)){
+    player.y=prevY;
+    if(player.vy>0)player.on=true;
+    player.vy=0;
+  }else player.on=false;
+  if((held.jump||keys.ArrowUp||keys[' '])&&player.on){player.vy=-390;player.on=false;}
+  if(player.y>MH*T){
+    player.y=(surface-4)*T;
+    applyPlayerDamage(10,'深渊坠落');
+  }
+  if(Math.hypot(player.x-prevX,player.y-prevY)>0.5)saveDirty=true;
+}
+
+function targetTile(){
+  const px=player.x+player.w/2+player.dir*30,py=player.y+player.h/2;
+  return {x:Math.floor(px/T),y:Math.floor(py/T)};
+}
+
+function mineAt(tx,ty){
+  if(player.isDead||isGamePaused())return false;
+  const v=tile(tx,ty);
+  if(!v){toast('这里没有方块');return false;}
+  const cx=player.x+player.w/2,cy=player.y+player.h/2;
+  if(Math.abs(tx*T+T/2-cx)>68||Math.abs(ty*T+T/2-cy)>68){
+    toast('距离太远，无法挖掘');return false;
+  }
+  setTile(tx,ty,0);
+  quests.blocksMined=(quests.blocksMined||0)+1;
+  if(!quests.miningMilestone30Claimed&&quests.blocksMined>=MINING_MILESTONE_TARGET){
+    quests.miningMilestone30Claimed=true;
+    inv.gold=(inv.gold||0)+MINING_MILESTONE_GOLD;
+    toast(`累计挖掘 ${MINING_MILESTONE_TARGET} 格！获得 ${MINING_MILESTONE_GOLD} 金币`);
+  }
+  saveDirty=true;
+  spawnParticles(tx*T+T/2,ty*T+T/2,'#a38c6d',4);
+  let kind=null;
+  if(v===6)kind='wood';
+  else if(v===3||v===7)kind='stone';
+  else if(v===4)kind='ore';
+  else if(v===5)kind='gold';
+  if(kind){
+    spawnDrop(kind,1,tx*T+T/2,ty*T+T/2);
+    toast(v===6?'拆除了木质建筑':(v===7?'拆除了石质建筑':(v===4?'矿石已掉落':'资源已掉落')));
+  }else{
+    toast(v===1||v===2?'清理了地表覆土':'方块已清除');
+  }
+  hudDirty=true;
+  return true;
+}
+
+function mine(){const p=targetTile();mineAt(p.x,p.y);}
+
+function build(){
+  if(player.isDead||isGamePaused())return;
+  const p=targetTile();
+  if(tile(p.x,p.y)!==0){toast('位置被占用');return;}
+  const bx=p.x*T,by=p.y*T;
+  if(bx<player.x+player.w&&bx+T>player.x&&by<player.y+player.h&&by+T>player.y){
+    toast('不能在角色身体内建造');return;
+  }
+  if(inv.wood>0){setTile(p.x,p.y,6);inv.wood--;toast('放置了木质建筑');hudDirty=true;saveDirty=true;}
+  else if(inv.stone>0){setTile(p.x,p.y,7);inv.stone--;toast('放置了石质建筑');hudDirty=true;saveDirty=true;}
+  else toast('没有建筑材料');
+}
+
+function attack(){
+  if(player.isDead||isGamePaused())return;
+  if(player.weapon==='木弓'){shoot();return;}
+  if(player.atkCd>0)return;
+  player.atkCd=0.22;
+  const st=computeStats();
+  let hit=false;
+  for(const e of entities){
+    if(e.dead)continue;
+    const dx=e.x-(player.x+player.w/2);
+    if(Math.abs(dx)<56&&Math.abs(e.y-player.y)<66&&Math.sign(dx)===player.dir){
+      e.hp-=Math.max(1,st.atk);
+      e.hit=.15;hit=true;saveDirty=true;
+      if(e.hp<=0)killEntity(e);
+    }
+  }
+  entities=entities.filter(e=>!e.dead);
+  if(!hit)toast('挥空了');
+  hudDirty=true;
+}
+
+function shoot(){
+  if(player.isDead||isGamePaused())return;
+  if(inv.bow<=0){toast('尚未获得木弓');return;}
+  if(player.bowCd>0){toast('弓箭冷却中');return;}
+  if(projectiles.length>=MAX_PROJECTILES){toast('箭矢已达上限');return;}
+  player.bowCd=0.45;
+  const st=computeStats();
+  projectiles.push({
+    x:player.x+player.w/2,y:player.y+12,
+    vx:player.dir*380,life:1.1,
+    damage:Math.max(10,Math.round(st.atk*1.15)),
+    hitIds:new Set()
+  });
+}
+
+function summonBoss(){
+  const existing=entities.find(e=>!e.dead&&e.type==='boss');
+  if(existing){bossState.activeId=existing.id;toast('深渊守卫已经在场');return;}
+  if(entities.length>=MAX_ENTITIES){toast('区域敌人已达上限');return;}
+  const spawned=spawnMob('boss',player.x+player.dir*120,player.y-12,undefined,false);
+  if(!spawned){toast('附近没有合法 Boss 出生点');return;}
+  toast(bossState.defeated?'深渊守卫再次降临！':'深渊守卫降临！');
+  hudDirty=true;saveDirty=true;
+}
+
+function pickDepthMobType(){
+  const depthTile=player.y/T;
+  if(depthTile>surface+25)return Math.random()<.65?'skeleton':'spider';
+  if(depthTile>surface+4)return Math.random()<.55?'spider':'skeleton';
+  return Math.random()<.6?'goblin':'spider';
+}
+
+function measureObstacleHeight(e){
+  const checkX=e.dir>0?e.x+e.w+2:e.x-2;
+  const tx=Math.floor(checkX/T);
+  const footTy=Math.floor((e.y+e.h-1)/T);
+  let heightTiles=0;
+  for(let y=footTy;y>=0;y--){
+    if(solid(tile(tx,y)))heightTiles++;
+    else break;
+  }
+  return heightTiles;
+}
+
+function canJumpOverObstacle(e,obsTiles){
+  if(obsTiles<=0||obsTiles>2)return false;
+  const lift=obsTiles*T+6;
+  if(rectHit(e.x,e.y-lift,e.w,e.h))return false;
+  const landX=e.x+e.dir*Math.max(T,e.w*0.8);
+  const landY=e.y-obsTiles*T;
+  if(rectHit(landX,landY,e.w,e.h))return false;
+  return true;
+}
+
+function update(dt){
+  if(player.invuln>0)player.invuln=Math.max(0,player.invuln-dt);
+  if(player.atkCd>0)player.atkCd=Math.max(0,player.atkCd-dt);
+  if(player.bowCd>0)player.bowCd=Math.max(0,player.bowCd-dt);
+  movePlayer(dt);
+
+  spawnTimer+=dt;
+  if(spawnTimer>5&&entities.length<MAX_ENTITIES&&entities.filter(e=>!e.dead&&e.type!=='boss').length<16){
+    spawnTimer=0;
+    const type=pickDepthMobType();
+    const dir=Math.random()<.5?-1:1;
+    const sx=player.x+dir*(4+Math.random()*9)*T;
+    const sy=type==='goblin'?(surface-2)*T:(player.y+(Math.random()-.5)*4*T);
+    spawnMob(type,sx,sy,undefined,false);
+  }
+
+  for(const e of entities){
+    if(e.dead)continue;
+    e.cd-=dt;if(e.hit>0)e.hit-=dt;
+    if(e.jumpCooldown>0)e.jumpCooldown=Math.max(0,e.jumpCooldown-dt);
+    const dx=player.x-e.x;
+    const dist=Math.abs(dx);
+    if(e.type!=='boss'&&dist>720){
+      e._skip=(e._skip||0)+1;
+      if(e._skip%3!==0)continue;
+    }
+    if(dist<320){e.dir=Math.sign(dx)||1;e.vx=e.dir*(e.type==='boss'?65:44);}else e.vx=0;
+    const prevX=e.x;
+    e.x+=e.vx*dt;
+    if(rectHit(e.x,e.y,e.w,e.h)){
+      e.x=prevX;e.vx=0;e.stuck=(e.stuck||0)+dt;
+      const obsH=measureObstacleHeight(e);
+      if(e.jumpCooldown<=0&&e.stuck>0.25&&canJumpOverObstacle(e,obsH)){
+        e.vy=-275;e.jumpCooldown=0.7;e.jumpFailCount=0;e.stuck=0;
+      }else if(e.stuck>0.45){
+        e.jumpFailCount=(e.jumpFailCount||0)+1;
+        e.jumpCooldown=1.4;
+        e.stuck=0;
+      }
+    }else{e.stuck=0;e.jumpFailCount=0;}
+    e.vy=Math.min(450,e.vy+900*dt);
+    const prevY=e.y;
+    e.y+=e.vy*dt;
+    if(rectHit(e.x,e.y,e.w,e.h)){e.y=prevY;e.vy=0;}
+    if(Math.hypot(e.x-(e._lastSaveX||0),e.y-(e._lastSaveY||0))>28){
+      e._lastSaveX=e.x;e._lastSaveY=e.y;saveDirty=true;
+    }
+    if(!player.isDead&&dist<36&&Math.abs(player.y-e.y)<38&&e.cd<=0){
+      applyPlayerDamage(e.type==='boss'?15:7,e.type==='boss'?'深渊守卫':'敌人');
+      e.cd=e.type==='boss'?1.0:1.4;
+    }
+  }
+
+  for(const p of projectiles){
+    p.x+=p.vx*dt;p.life-=dt;
+    if(rectHit(p.x,p.y,12,4)){p.life=0;continue;}
+    for(const e of entities){
+      if(e.dead||p.hitIds.has(e.id))continue;
+      if(p.x+12>e.x&&p.x<e.x+e.w&&p.y+4>e.y&&p.y<e.y+e.h){
+        p.hitIds.add(e.id);
+        e.hp-=p.damage;e.hit=.14;p.life=0;saveDirty=true;
+        if(e.hp<=0)killEntity(e);
+        break;
+      }
+    }
+  }
+  entities=entities.filter(e=>!e.dead);
+  const liveBoss=entities.find(e=>e.type==='boss');
+  bossState.activeId=liveBoss?liveBoss.id:null;
+  projectiles=projectiles.filter(p=>p.life>0);
+
+  for(const d of drops){
+    d.life-=dt;
+    d.vy=Math.min(420,d.vy+700*dt);
+    const prevX=d.x,prevY=d.y;
+    d.x+=d.vx*dt;if(rectHit(d.x,d.y,8,8)){d.x=prevX;d.vx*=-0.4;}
+    d.y+=d.vy*dt;if(rectHit(d.x,d.y,8,8)){d.y=prevY;d.vy=0;d.vx*=.7;}
+    if(Math.hypot(d.x-(d._lastSaveX||0),d.y-(d._lastSaveY||0))>20||Math.abs(d.life-(d._lastSaveLife||0))>12){
+      d._lastSaveX=d.x;d._lastSaveY=d.y;d._lastSaveLife=d.life;saveDirty=true;
+    }
+    if(!player.isDead){
+      const dist=Math.hypot((player.x+player.w/2)-d.x,(player.y+player.h/2)-d.y);
+      if(dist<56){
+        inv[d.kind]=(inv[d.kind]||0)+d.amount;
+        d.life=-1;hudDirty=true;saveDirty=true;
+      }
+    }
+  }
+  drops=drops.filter(d=>d.life>0);
+
+  for(const pt of particles){
+    pt.life-=dt;pt.vy+=420*dt;pt.x+=pt.vx*dt;pt.y+=pt.vy*dt;
+  }
+  particles=particles.filter(pt=>pt.life>0);
+
+  if(!player.isDead&&player.y/T>surface+25&&bossState.activeId===null&&!bossState.defeated&&player.x/T>35&&player.x/T<MW-10&&Math.random()<.0007){
+    summonBoss();
+  }
+
+  if(hudDirty){updateHUD();hudDirty=false;}
+  saveTimer+=dt;
+  if(saveDirty&&saveTimer>15){saveTimer=0;saveGame(true);}
+}
+
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  const scale=Math.min(1.35,Math.max(.8,W/700));
+  const viewW=W/scale,viewH=H/scale;
+  cam.x=Math.max(0,Math.min(MW*T-viewW,player.x-viewW*.42));
+  cam.y=Math.max(0,Math.min(MH*T-viewH,player.y-viewH*.55));
+  ctx.save();ctx.scale(scale,scale);ctx.translate(-cam.x,-cam.y);
+
+  const sx=Math.floor(cam.x/T)-1,ex=Math.ceil((cam.x+viewW)/T)+1;
+  const sy=Math.floor(cam.y/T)-1,ey=Math.ceil((cam.y+viewH)/T)+1;
+  const grad=ctx.createLinearGradient(0,0,0,MH*T);
+  grad.addColorStop(0,'#202a39');grad.addColorStop(.35,'#171c2a');grad.addColorStop(1,'#090b13');
+  ctx.fillStyle=grad;ctx.fillRect(cam.x,cam.y,viewW,viewH);
+
+  const colors={1:'#73513c',2:'#557b4c',3:'#555866',4:'#92784d',5:'#c29b4d',6:'#815b3c',7:'#737987'};
+  for(let y=Math.max(0,sy);y<Math.min(MH,ey);y++){
+    for(let x=Math.max(0,sx);x<Math.min(MW,ex);x++){
+      const v=tile(x,y);if(!v)continue;
+      ctx.fillStyle=colors[v]||'#555';ctx.fillRect(x*T,y*T,T,T);
+      ctx.fillStyle='#ffffff12';ctx.fillRect(x*T,y*T,T,3);
+      if(v===4){ctx.fillStyle='#c9a65d';ctx.fillRect(x*T+7,y*T+7,7,7);}
+    }
+  }
+
+  ctx.fillStyle='#111723';
+  for(let i=0;i<9;i++){
+    const x=((i*370-cam.x*.25)%(MW*T)+MW*T)%(MW*T);
+    ctx.fillRect(x,surface*T-95,18,95);
+  }
+
+  for(const d of drops){
+    ctx.fillStyle=d.kind==='gold'?'#e5be63':(d.kind==='potion'?'#d85a6a':'#9ec2d8');
+    ctx.fillRect(d.x-4,d.y-4,8,8);
+  }
+
+  for(const e of entities){
+    if(e.dead)continue;
+    ctx.fillStyle=e.hit>0?'#fff':e.type==='boss'?'#742d3b':e.type==='spider'?'#6c596c':e.type==='skeleton'?'#c5c0ae':'#62834e';
+    ctx.fillRect(e.x,e.y,e.w,e.h);
+    ctx.fillStyle='#17131a';ctx.fillRect(e.x+3,e.y+5,e.w-6,4);
+    ctx.fillStyle='#b84b52';ctx.fillRect(e.x+3,e.y+5,(e.w-6)*Math.max(0,e.hp/e.max),4);
+    if(e.type==='boss'){ctx.fillStyle='#e7c2a2';ctx.font='12px sans-serif';ctx.fillText('深渊守卫',e.x-5,e.y-8);}
+  }
+
+  for(const p of projectiles){ctx.fillStyle='#e6d39a';ctx.fillRect(p.x,p.y,12,4);}
+  for(const pt of particles){ctx.fillStyle=pt.color;ctx.fillRect(pt.x-2,pt.y-2,4,4);}
+
+  const blink=player.invuln>0&&Math.floor(player.invuln*16)%2===0;
+  if(!blink&&!player.isDead){
+    ctx.fillStyle='#d5c9b2';ctx.fillRect(player.x,player.y,player.w,player.h);
+    ctx.fillStyle='#75414a';ctx.fillRect(player.x+2,player.y+8,player.w-4,14);
+    ctx.fillStyle='#e0b66b';ctx.fillRect(player.x+(player.dir>0?12:2),player.y+5,4,4);
+    ctx.strokeStyle='#d7d1c5';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(player.x+player.w/2,player.y+17);
+    ctx.lineTo(player.x+player.w/2+player.dir*25,player.y+13);ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function loop(t){
+  if(!last)last=t;
+  if(!isGamePaused()){
+    const dt=Math.min(.032,(t-last)/1000||0);
+    last=t;
+    update(dt);
+  }else{
+    last=t;
+  }
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+function validateSavePayload(d){
+  if(!d||typeof d!=='object')return false;
+  if(!validateWorld(d.world))return false;
+  if(d.player!==undefined){
+    if(!d.player||typeof d.player!=='object')return false;
+    const p=d.player;
+    for(const k of ['x','y','hp','lv','xp','baseAtk','baseDef','baseMaxHp','statPoints','weaponEnhance']){
+      if(p[k]!==undefined&&!isFiniteNum(p[k]))return false;
+    }
+    if(p.x!==undefined&&(p.x<0||p.x>MW*T))return false;
+    if(p.y!==undefined&&(p.y<0||p.y>MH*T))return false;
+    if(p.lv!==undefined&&(p.lv<1||p.lv>999))return false;
+    if(p.xp!==undefined&&(p.xp<0||p.xp>1e9))return false;
+    if(p.hp!==undefined&&(p.hp<0||p.hp>1e5))return false;
+    if(p.statPoints!==undefined&&(p.statPoints<0||p.statPoints>1e5))return false;
+    if(p.weaponEnhance!==undefined&&(p.weaponEnhance<0||p.weaponEnhance>MAX_WEAPON_ENHANCE||!Number.isInteger(p.weaponEnhance)))return false;
+    if(p.baseMaxHp!==undefined&&(p.baseMaxHp<50||p.baseMaxHp>1e5))return false;
+    if(p.baseAtk!==undefined&&(p.baseAtk<1||p.baseAtk>1e5))return false;
+    if(p.baseDef!==undefined&&(p.baseDef<0||p.baseDef>1e5))return false;
+    const isDead=!!p.isDead;
+    if(!isDead&&p.hp!==undefined&&p.hp<=0)return false;
+    const st=computeStatsFor(
+      {baseMaxHp:p.baseMaxHp??100,baseAtk:p.baseAtk??12,baseDef:p.baseDef??0,lv:p.lv??1,weaponEnhance:p.weaponEnhance??0},
+      d.equipSlots||createDefaultEquipSlots(),
+      d.inv||{armor:0},
+      p.weapon||'铁剑'
+    );
+    if(p.hp!==undefined&&p.hp>st.maxHp)return false;
+  }
+  if(d.inv!==undefined){
+    if(!d.inv||typeof d.inv!=='object')return false;
+    for(const v of Object.values(d.inv)){
+      if(v!==undefined&&(!isFiniteNum(v)||v<0||v>1e7))return false;
+    }
+  }
+  if(d.equipSlots!==undefined){
+    if(!d.equipSlots||typeof d.equipSlots!=='object')return false;
+    for(const k of EQUIP_SLOT_KEYS){
+      const item=d.equipSlots[k];
+      if(item!==null&&item!==undefined){
+        if(typeof item!=='object')return false;
+        for(const s of ['hp','atk','def']){
+          if(item[s]!==undefined&&(!isFiniteNum(item[s])||item[s]<0||item[s]>500))return false;
+        }
+      }
+    }
+  }
+  if(d.quests!==undefined){
+    if(!d.quests||typeof d.quests!=='object')return false;
+    for(const k of ['blocksMined','mobsSlain']){
+      if(d.quests[k]!==undefined&&(!isFiniteNum(d.quests[k])||d.quests[k]<0||d.quests[k]>1e8))return false;
+    }
+  }
+  if(d.bossState!==undefined){
+    if(!d.bossState||typeof d.bossState!=='object')return false;
+    if(d.bossState.kills!==undefined&&(!isFiniteNum(d.bossState.kills)||d.bossState.kills<0||d.bossState.kills>1e6))return false;
+  }
+  let maxEntId=0;
+  if(d.entities!==undefined){
+    if(!Array.isArray(d.entities)||d.entities.length>MAX_ENTITIES)return false;
+    const seenIds=new Set();
+    let liveBossCount=0;
+    for(const e of d.entities){
+      if(!e||typeof e!=='object'||!VALID_MOB_TYPES.has(e.type))return false;
+      if(!isPosInt(e.id)||seenIds.has(e.id))return false;
+      seenIds.add(e.id);
+      if(e.id>maxEntId)maxEntId=e.id;
+      if(!isFiniteNum(e.x)||!isFiniteNum(e.y)||!isFiniteNum(e.hp)||!isFiniteNum(e.max)||!isFiniteNum(e.w)||!isFiniteNum(e.h))return false;
+      if(e.x<0||e.x>MW*T||e.y<0||e.y>MH*T)return false;
+      if(e.hp<=0||e.max<=0||e.hp>e.max||e.w<=0||e.h<=0)return false;
+      if(e.dir!==1&&e.dir!==-1)return false;
+      if(e.type==='boss')liveBossCount++;
+    }
+    if(liveBossCount>1)return false;
+  }
+  if(d.nextEntityId!==undefined){
+    if(!isPosInt(d.nextEntityId)||d.nextEntityId<=maxEntId)return false;
+  }
+  let maxDropId=0;
+  if(d.drops!==undefined){
+    if(!Array.isArray(d.drops)||d.drops.length>MAX_DROPS)return false;
+    const seenDropIds=new Set();
+    for(const dr of d.drops){
+      if(!dr||typeof dr!=='object'||!VALID_DROP_KINDS.has(dr.kind))return false;
+      if(!isPosInt(dr.id)||seenDropIds.has(dr.id))return false;
+      seenDropIds.add(dr.id);
+      if(dr.id>maxDropId)maxDropId=dr.id;
+      if(!isPosInt(dr.amount)||dr.amount>1e6)return false;
+      if(!isFiniteNum(dr.x)||!isFiniteNum(dr.y)||dr.x<0||dr.x>MW*T||dr.y<0||dr.y>MH*T)return false;
+      if(!isFiniteNum(dr.life)||dr.life<=0||dr.life>120)return false;
+    }
+  }
+  if(d.nextDropId!==undefined){
+    if(!isPosInt(d.nextDropId)||d.nextDropId<=maxDropId)return false;
+  }
+  return true;
+}
+
+function buildPayload(){
+  const maxE=entities.reduce((m,e)=>e.id>m?e.id:m,0);
+  const maxD=drops.reduce((m,dr)=>dr.id>m?dr.id:m,0);
+  const safeNextE=Math.max(nextEntityId,maxE+1,1);
+  const safeNextD=Math.max(nextDropId,maxD+1,1);
+  return {
+    version:2,
+    savedAt:Date.now(),
+    mobsInitialized:!!mobsInitialized,
+    nextEntityId:safeNextE,
+    nextDropId:safeNextD,
+    player:{...player},
+    equipSlots:{...equipSlots},
+    inv:{...inv},
+    world,
+    bossState:{...bossState},
+    quests:{...quests},
+    entities:entities.filter(e=>!e.dead&&e.hp>0).slice(0,MAX_ENTITIES).map(e=>({
+      id:e.id,type:e.type,x:e.x,y:e.y,w:e.w,h:e.h,hp:e.hp,max:e.max,dir:e.dir===-1?-1:1,name:e.name
+    })),
+    drops:drops.filter(dr=>dr.life>0&&dr.amount>0).slice(0,MAX_DROPS).map(dr=>({
+      id:dr.id,kind:dr.kind,amount:Math.floor(dr.amount),x:dr.x,y:dr.y,life:dr.life
+    }))
+  };
+}
+
+function captureRuntimeSnapshot(){
+  const snapEquip=createDefaultEquipSlots();
+  for(const k of EQUIP_SLOT_KEYS){
+    snapEquip[k]=equipSlots[k]?{...equipSlots[k]}:null;
+  }
+  return {
+    world:world.map(row=>row.slice()),
+    entities:entities.map(e=>({...e})),
+    drops:drops.map(d=>({...d})),
+    projectiles:projectiles.map(p=>({...p,hitIds:p.hitIds?new Set(p.hitIds):new Set()})),
+    particles:particles.map(pt=>({...pt})),
+    nextEntityId,
+    nextDropId,
+    mobsInitialized,
+    player:{...player},
+    equipSlots:snapEquip,
+    inv:{...inv},
+    bossState:{...bossState},
+    quests:{...quests},
+    cam:{...cam},
+    spawnTimer,
+    saveTimer,
+    hudDirty,
+    saveDirty
+  };
+}
+
+function restoreRuntimeSnapshot(snap){
+  if(!snap)return false;
+  try{
+    world=snap.world.map(row=>row.slice());
+    entities=snap.entities.map(e=>({...e}));
+    drops=snap.drops.map(d=>({...d}));
+    projectiles=snap.projectiles.map(p=>({...p,hitIds:p.hitIds?new Set(p.hitIds):new Set()}));
+    particles=snap.particles.map(pt=>({...pt}));
+    nextEntityId=snap.nextEntityId;
+    nextDropId=snap.nextDropId;
+    mobsInitialized=snap.mobsInitialized;
+    player={...snap.player};
+    const nextEquip=createDefaultEquipSlots();
+    for(const k of EQUIP_SLOT_KEYS){
+      nextEquip[k]=snap.equipSlots&&snap.equipSlots[k]?{...snap.equipSlots[k]}:null;
+    }
+    equipSlots=nextEquip;
+    inv={...snap.inv};
+    bossState={...snap.bossState};
+    quests={...snap.quests};
+    cam={...snap.cam};
+    spawnTimer=snap.spawnTimer;
+    saveTimer=snap.saveTimer;
+    hudDirty=snap.hudDirty;
+    saveDirty=snap.saveDirty;
+    return true;
+  }catch(_){
+    return false;
+  }
+}
+
+function applyPayload(d){
+  if(!validateSavePayload(d))return false;
+  const runtimeSnapshot=captureRuntimeSnapshot();
+  try{
+    const p=d.player||{};
+    const nextEquip=createDefaultEquipSlots();
+    if(d.equipSlots){
+      for(const k of EQUIP_SLOT_KEYS){
+        const val=d.equipSlots[k];
+        if(val&&typeof val==='object'){
+          nextEquip[k]={
+            name:typeof val.name==='string'&&val.name?val.name:(SLOT_PRESETS[k]?.name||k),
+            hp:clampNum(val.hp,0,500,0),
+            atk:clampNum(val.atk,0,300,0),
+            def:clampNum(val.def,0,300,0)
+          };
+        }
+      }
+    }
+    const nextInv={
+      wood:clampNum(d.inv?.wood,0,999999,0),
+      stone:clampNum(d.inv?.stone,0,999999,0),
+      ore:clampNum(d.inv?.ore,0,999999,0),
+      gold:clampNum(d.inv?.gold,0,999999,0),
+      potion:clampNum(d.inv?.potion,0,999999,0),
+      sword:clampNum(d.inv?.sword,0,999999,0),
+      bow:clampNum(d.inv?.bow,0,999999,0),
+      armor:clampNum(d.inv?.armor,0,999999,0)
+    };
+    const nextBoss={
+      defeated:!!d.bossState?.defeated,
+      activeId:null,
+      kills:clampNum(d.bossState?.kills,0,999999,0),
+      rewardClaimed:!!d.bossState?.rewardClaimed
+    };
+    if(nextBoss.defeated)nextBoss.rewardClaimed=true;
+
+    world=d.world.map(row=>row.slice());
+    equipSlots=nextEquip;
+    inv=nextInv;
+    bossState=nextBoss;
+    const mined=clampNum(d.quests?.blocksMined,0,9999999,0);
+    quests={
+      firstBossKilled:!!d.quests?.firstBossKilled,
+      blocksMined:mined,
+      mobsSlain:clampNum(d.quests?.mobsSlain,0,9999999,0),
+      miningMilestone30Claimed:!!d.quests?.miningMilestone30Claimed||mined>=MINING_MILESTONE_TARGET
+    };
+    const restoredDead=!!p.isDead;
+    const restoredWeapon=(p.weapon==='木弓'&&inv.bow>0)?'木弓':'铁剑';
+    const restoredEnh=Math.floor(clampNum(p.weaponEnhance,0,MAX_WEAPON_ENHANCE,0));
+    const restoredStats=computeStatsFor(
+      {baseMaxHp:p.baseMaxHp??100,baseAtk:p.baseAtk??12,baseDef:p.baseDef??0,lv:p.lv??1,weaponEnhance:restoredEnh},
+      equipSlots,inv,restoredWeapon
+    );
+    player={
+      ...player,
+      x:clampNum(p.x,T,MW*T-player.w-T,8*T),
+      y:clampNum(p.y,T,MH*T-player.h-T,(surface-4)*T),
+      vx:0,vy:0,
+      hp:restoredDead?0:clampNum(p.hp,1,restoredStats.maxHp,restoredStats.maxHp),
+      lv:Math.floor(clampNum(p.lv,1,999,1)),
+      xp:Math.floor(clampNum(p.xp,0,9999999,0)),
+      baseAtk:clampNum(p.baseAtk,1,999,12),
+      baseDef:clampNum(p.baseDef,0,999,0),
+      baseMaxHp:clampNum(p.baseMaxHp,50,9999,100),
+      dir:p.dir===-1?-1:1,
+      weapon:restoredWeapon,
+      weaponEnhance:restoredEnh,
+      statPoints:Math.floor(clampNum(p.statPoints,0,9999,0)),
+      isDead:restoredDead,
+      respawnTimer:restoredDead?clampNum(p.respawnTimer,0.2,10,1.5):0,
+      invuln:0,atkCd:0,bowCd:0
+    };
+
+    const nextEntities=[];
+    const rawEntities=Array.isArray(d.entities)?d.entities:[];
+    let liveBossAssigned=false;
+    let skippedEntities=0;
+    let maxRestoredId=0;
+    for(const e of rawEntities){
+      if(nextEntities.length>=MAX_ENTITIES){skippedEntities++;continue;}
+      if(e.type==='boss'&&liveBossAssigned){skippedEntities++;continue;}
+      if(rectHit(e.x,e.y,e.w,e.h)){skippedEntities++;continue;}
+      const ent={
+        id:e.id,type:e.type,x:e.x,y:e.y,w:e.w,h:e.h,
+        hp:e.hp,max:e.max,vx:0,vy:0,dir:e.dir===-1?-1:1,
+        cd:0,hit:0,dead:false,stuck:0,jumpFailCount:0,jumpCooldown:0,
+        _lastSaveX:e.x,_lastSaveY:e.y,
+        name:e.type==='boss'?'深渊守卫':(e.name||e.type)
+      };
+      nextEntities.push(ent);
+      if(e.id>maxRestoredId)maxRestoredId=e.id;
+      if(e.type==='boss'){
+        bossState.activeId=ent.id;
+        bossState.defeated=false;
+        liveBossAssigned=true;
+      }
+    }
+    entities=nextEntities;
+    nextEntityId=Math.max(maxRestoredId+1,isPosInt(d.nextEntityId)?d.nextEntityId:1);
+    mobsInitialized=d.mobsInitialized===true||entities.length>0;
+    if(!mobsInitialized)initSeededMobs();
+
+    const nextDrops=[];
+    const rawDrops=Array.isArray(d.drops)?d.drops:[];
+    let maxRestoredDropId=0;
+    for(const dr of rawDrops){
+      if(nextDrops.length>=MAX_DROPS)break;
+      nextDrops.push({
+        id:dr.id,kind:dr.kind,amount:dr.amount,
+        x:dr.x,y:dr.y,vx:0,vy:0,life:dr.life,
+        _lastSaveX:dr.x,_lastSaveY:dr.y,_lastSaveLife:dr.life
+      });
+      if(dr.id>maxRestoredDropId)maxRestoredDropId=dr.id;
+    }
+    drops=nextDrops;
+    nextDropId=Math.max(maxRestoredDropId+1,isPosInt(d.nextDropId)?d.nextDropId:1);
+    projectiles=[];
+    particles=[];
+    saveDirty=false;
+    if(skippedEntities>0){
+      toast(`读档完成，${skippedEntities} 个实体因上限或位置冲突未恢复`);
+    }
+    return true;
+  }catch(_){
+    restoreRuntimeSnapshot(runtimeSnapshot);
+    return false;
+  }
+}
+
+function isValidV2Raw(raw){
+  if(!raw)return false;
+  try{
+    const obj=JSON.parse(raw);
+    return !!(obj&&obj.version===2&&validateSavePayload(obj));
+  }catch(_){return false;}
+}
+
+function saveGame(silent=false){
+  if(!storageAvailable){
+    if(!silent&&!storageWarned){toast('存储不可用（无痕模式或受限），本次进度仅在内存');storageWarned=true;}
+    else if(!silent)toast('存档不可用');
+    return {ok:false,backupSynced:false,reason:'storage_unavailable'};
+  }
+  const prevRaw=safeGet(SAVE_KEY_V2);
+  const prevValid=isValidV2Raw(prevRaw);
+  try{
+    const serialized=JSON.stringify(buildPayload());
+    if(!safeSet(SAVE_KEY_V2,serialized))throw new Error('write failed');
+    const verifyRaw=safeGet(SAVE_KEY_V2);
+    const verifyObj=JSON.parse(verifyRaw||'null');
+    if(!verifyObj||verifyObj.version!==2||!validateSavePayload(verifyObj)){
+      throw new Error('verify failed');
+    }
+    let backupSynced=true;
+    if(prevValid&&prevRaw){
+      backupSynced=safeSet(SAVE_KEY_V2_BAK,prevRaw);
+      if(!backupSynced&&!silent){
+        toast('主档已保存，但备份未更新（主/备状态不一致）');
+      }
+    }
+    saveDirty=false;
+    if(!silent&&backupSynced)toast('存档成功并已校验');
+    return {ok:true,backupSynced};
+  }catch(_){
+    if(prevValid&&prevRaw){
+      safeSet(SAVE_KEY_V2,prevRaw);
+    }else{
+      safeRemove(SAVE_KEY_V2);
+    }
+    saveDirty=true;
+    if(!silent)toast('存档失败，已回滚并保留未保存状态');
+    return {ok:false,backupSynced:false,reason:'save_failed'};
+  }
+}
+
+function migrateLegacySavePayload(d){
+  if(!d||typeof d!=='object'||!validateWorld(d.world))return {payload:null,truncated:0};
+  let eid=1;
+  const usedIds=new Set();
+  const rawEnts=Array.isArray(d.entities)?d.entities:[];
+  const migratedEnts=[];
+  let bossSeen=false;
+  let truncated=0;
+  for(const e of rawEnts){
+    if(!e||typeof e!=='object'||!VALID_MOB_TYPES.has(e.type))continue;
+    if(migratedEnts.length>=MAX_ENTITIES){truncated++;continue;}
+    if(e.type==='boss'){if(bossSeen){truncated++;continue;}bossSeen=true;}
+    let id=isPosInt(e.id)&&!usedIds.has(e.id)?e.id:0;
+    if(!id){
+      while(usedIds.has(eid))eid++;
+      id=eid++;
+    }
+    usedIds.add(id);
+    const w=e.type==='boss'?54:20,h=e.type==='boss'?58:23;
+    const max=isFiniteNum(e.max)&&e.max>0?e.max:(e.type==='boss'?420:24);
+    const hp=isFiniteNum(e.hp)&&e.hp>0?Math.min(e.hp,max):max;
+    migratedEnts.push({
+      id,type:e.type,
+      x:clampNum(e.x,T,MW*T-w-T,8*T),
+      y:clampNum(e.y,T,MH*T-h-T,(surface-4)*T),
+      w,h,hp,max,dir:e.dir===-1?-1:1,name:e.name||(e.type==='boss'?'深渊守卫':e.type)
+    });
+  }
+  const maxUsed=usedIds.size?Math.max(...usedIds):0;
+  const migratedPlayer={...(d.player||{}),weaponEnhance:Math.floor(clampNum(d.player?.weaponEnhance,0,MAX_WEAPON_ENHANCE,0))};
+  return {
+    truncated,
+    payload:{
+      version:2,
+      savedAt:Date.now(),
+      mobsInitialized:migratedEnts.length>0,
+      nextEntityId:Math.max(maxUsed+1,1),
+      nextDropId:1,
+      player:migratedPlayer,
+      inv:d.inv||{},
+      world:d.world,
+      bossState:{
+        defeated:!!d.bossDead&&!bossSeen,
+        activeId:null,
+        kills:d.bossDead?1:0,
+        rewardClaimed:!!d.bossDead
+      },
+      quests:{firstBossKilled:!!d.bossDead,blocksMined:0,mobsSlain:0,miningMilestone30Claimed:false},
+      entities:migratedEnts,
+      drops:[]
+    }
+  };
+}
+
+function rollbackStorageAfterBackupRestore(prevMain,prevBak){
+  const mainWriteOk=prevMain!==null?safeSet(SAVE_KEY_V2,prevMain):safeRemove(SAVE_KEY_V2);
+  const bakWriteOk=prevBak!==null?safeSet(SAVE_KEY_V2_BAK,prevBak):safeRemove(SAVE_KEY_V2_BAK);
+  const verifyMain=safeGet(SAVE_KEY_V2);
+  const verifyBak=safeGet(SAVE_KEY_V2_BAK);
+  const mainOk=mainWriteOk&&verifyMain===prevMain;
+  const bakOk=bakWriteOk&&verifyBak===prevBak;
+  return {ok:mainOk&&bakOk,mainOk,bakOk};
+}
+
+function restoreFromBackup(bakKey){
+  const raw=safeGet(bakKey);
+  if(!raw)return false;
+  const runtimeSnapshot=captureRuntimeSnapshot();
+  const prevMain=safeGet(SAVE_KEY_V2);
+  const prevBak=safeGet(SAVE_KEY_V2_BAK);
+  let obj=null;
+  try{
+    obj=JSON.parse(raw);
+  }catch(_){
+    toast('备份恢复失败：备份 JSON 损坏，已保留当前状态');
+    return false;
+  }
+  if(!obj||typeof obj!=='object'){
+    toast('备份恢复失败：备份数据结构无效，已保留当前状态');
+    return false;
+  }
+  const mig=obj.version===2?{payload:obj,truncated:0}:migrateLegacySavePayload(obj);
+  const candidate=mig.payload;
+  if(!candidate||!validateSavePayload(candidate)){
+    toast('备份恢复失败：备份存档校验未通过，已保留当前状态');
+    return false;
+  }
+  const serialized=JSON.stringify(candidate);
+  if(!safeSet(SAVE_KEY_V2,serialized)){
+    const rb=rollbackStorageAfterBackupRestore(prevMain,prevBak);
+    toast(rb.ok?'备份恢复失败：无法写入主存档，已回滚存储':`备份恢复失败：写入失败且回滚未完成（主档:${rb.mainOk?'已恢复':'恢复失败'}，备份:${rb.bakOk?'已恢复':'恢复失败'}）`);
+    return false;
+  }
+  let verifyObj=null;
+  try{
+    verifyObj=JSON.parse(safeGet(SAVE_KEY_V2)||'null');
+  }catch(_){verifyObj=null;}
+  if(!verifyObj||verifyObj.version!==2||!validateSavePayload(verifyObj)){
+    const rb=rollbackStorageAfterBackupRestore(prevMain,prevBak);
+    toast(rb.ok?'备份恢复失败：回读校验未通过，已回滚存储':`备份恢复失败：校验失败且回滚未完成（主档:${rb.mainOk?'已恢复':'恢复失败'}，备份:${rb.bakOk?'已恢复':'恢复失败'}）`);
+    return false;
+  }
+  if(!applyPayload(verifyObj)){
+    const memOk=restoreRuntimeSnapshot(runtimeSnapshot);
+    const rb=rollbackStorageAfterBackupRestore(prevMain,prevBak);
+    if(!memOk&&!rb.ok){
+      toast(`备份恢复失败：内存与存储回滚均未完成（主档:${rb.mainOk?'已恢复':'恢复失败'}，备份:${rb.bakOk?'已恢复':'恢复失败'}）`);
+    }else if(!memOk){
+      toast('备份恢复失败：存储已回滚，但内存状态恢复失败');
+    }else if(!rb.ok){
+      toast(`备份恢复失败：内存已恢复，但存储回滚未完成（主档:${rb.mainOk?'已恢复':'恢复失败'}，备份:${rb.bakOk?'已恢复':'恢复失败'}）`);
+    }else{
+      toast('备份恢复失败：已完整回滚内存与存储状态');
+    }
+    return false;
+  }
+  if(mig.truncated>0)toast(`备份恢复完成，已安全截断 ${mig.truncated} 个超限实体`);
+  return true;
+}
+
+function loadGame(){
+  probeStorage();
+  if(!storageAvailable){
+    initSeededMobs();
+    toast('本地存档不可用，已进入内存游玩模式');
+    return;
+  }
+  const rawV2=safeGet(SAVE_KEY_V2);
+  let v2Valid=false;
+  if(rawV2){
+    try{
+      const d=JSON.parse(rawV2);
+      if(d&&d.version===2&&applyPayload(d)){
+        v2Valid=true;saveDirty=false;hudDirty=true;toast('已读取 V2 存档');return;
+      }
+    }catch(_){v2Valid=false;}
+    if(!v2Valid)safeRemove(SAVE_KEY_V2);
+  }
+  if(!v2Valid){
+    if(restoreFromBackup(SAVE_KEY_V2_BAK)){
+      saveDirty=false;hudDirty=true;toast('主存档缺失或损坏，已恢复最新备份');return;
+    }
+  }
+  const rawLegacy=safeGet(SAVE_KEY_LEGACY);
+  if(rawLegacy){
+    try{
+      safeSet(SAVE_BACKUP_LEGACY_LATEST,rawLegacy);
+      if(!safeGet(SAVE_BACKUP_LEGACY_PREFIX+'init'))safeSet(SAVE_BACKUP_LEGACY_PREFIX+'init',rawLegacy);
+      const d=JSON.parse(rawLegacy);
+      const mig=migrateLegacySavePayload(d);
+      const migrated=mig.payload;
+      if(!migrated||!validateSavePayload(migrated))throw new Error('migrate invalid');
+      const prevMain=safeGet(SAVE_KEY_V2);
+      const serialized=JSON.stringify(migrated);
+      if(!safeSet(SAVE_KEY_V2,serialized)){
+        if(prevMain!==null)safeSet(SAVE_KEY_V2,prevMain);
+        throw new Error('write failed');
+      }
+      const check=JSON.parse(safeGet(SAVE_KEY_V2)||'null');
+      if(!check||check.version!==2||!applyPayload(check)){
+        if(prevMain!==null)safeSet(SAVE_KEY_V2,prevMain);
+        else safeRemove(SAVE_KEY_V2);
+        throw new Error('verify failed');
+      }
+      saveDirty=false;hudDirty=true;
+      toast(mig.truncated>0?`已迁移旧档（去重并截断 ${mig.truncated} 个超限实体）`:'已备份旧存档并迁移至 V2');
+      return;
+    }catch(_){
+      if(restoreFromBackup(SAVE_KEY_V2_BAK)||restoreFromBackup(SAVE_BACKUP_LEGACY_LATEST)){
+        saveDirty=false;hudDirty=true;toast('迁移失败，已恢复备份且保留原旧存档');return;
+      }
+      initSeededMobs();
+      hudDirty=true;
+      toast('迁移失败，已保留原旧存档');
+      return;
+    }
+  }
+  initSeededMobs();
+}
+
+generate();loadGame();updateHUD();
+
+function openMenu(title){
+  menuPaused=true;
+  clearHeldInputs();
+  document.getElementById('menutitle').textContent=title;
+  const c=document.getElementById('menucontent');
+  const st=computeStats();
+  if(title==='背包'){
+    const names={wood:'木材',stone:'石块',ore:'矿石',gold:'金币',potion:'生命药水',sword:'铁剑',bow:'木弓',armor:'护甲'};
+    c.innerHTML=Object.entries(inv).map(([k,v])=>`<div class="item"><span>${names[k]||k}</span><b>${v}</b></div>`).join('')+
+      `<div class="item"><span>当前武器</span><b>${player.weapon} (+${st.enhanceLv}/3)</b></div>`+
+      `<div class="item"><span>累计挖掘</span><b>${quests.blocksMined||0}/${MINING_MILESTONE_TARGET} (${quests.miningMilestone30Claimed?'已领奖':'未领奖'})</b></div>`+
+      `<div class="item"><span>属性汇总</span><b>攻 ${st.atk} / 防 ${st.def} / 减伤 ${(st.dr*100).toFixed(0)}%</b></div>`+
+      `<div class="rowBtns"><button class="small" onclick="equipWeapon('铁剑')">装备铁剑</button><button class="small" onclick="equipWeapon('木弓')">装备木弓</button><button class="small" onclick="enhanceWeapon()">强化武器 (木3/矿2)</button><button class="small" onclick="usePotion()">使用药水</button></div>`;
+  }else if(title==='装备'){
+    c.innerHTML=EQUIP_SLOT_KEYS.map(slot=>{
+      const cur=equipSlots[slot];
+      const preset=SLOT_PRESETS[slot];
+      const desc=cur?`${cur.name||preset.name} (+${cur.hp}血/+${cur.atk}攻/+${cur.def}防)`:`未穿戴 (需掉落获取)`;
+      return `<div class="item"><span><b>${EQUIP_SLOT_LABELS[slot]}</b> · ${desc}</span>`+
+        `<span style="display:flex;gap:6px"><button class="small" onclick="equipSlotItem('${slot}')">穿戴</button>`+
+        `${cur?`<button class="small" onclick="unequipSlot('${slot}')">卸下</button>`:''}</span></div>`;
+    }).join('');
+  }else{
+    c.innerHTML=
+      `<div class="item"><span>武器强化 (+${st.enhanceLv}/3, 每级+4攻)</span><b>木材 3 · 矿石 2</b></div><button class="small" onclick="enhanceWeapon()">强化武器</button>`+
+      `<div class="item"><span>木弓</span><b>木材 8 · 石头 2</b></div><button class="small" onclick="craftBow()">制作木弓</button>`+
+      `<div class="item"><span>生命药水</span><b>矿石 3 · 金币 2</b></div><button class="small" onclick="craftPotion()">制作生命药水</button>`+
+      `<div class="item"><span>召唤深渊守卫</span><b>首杀奖励 · 已击杀 ${bossState.kills} 次</b></div><button class="small" onclick="summonBoss()">召唤 Boss</button>`;
+  }
+  document.getElementById('menu').style.display='flex';
+}
+function closeMenu(){
+  document.getElementById('menu').style.display='none';
+  menuPaused=false;
+  last=0;
+  clearHeldInputs();
+  updateHUD();
+}
+function equipSlotItem(slot){
+  if(!EQUIP_SLOT_KEYS.includes(slot))return;
+  if(equipSlots[slot]){
+    toast('该装备槽已经有装备，可以先卸下');
+    return;
+  }
+  toast('尚未获得这件装备，装备掉落系统将在后续版本开放');
+}
+function unequipSlot(slot){
+  if(!EQUIP_SLOT_KEYS.includes(slot))return;
+  equipSlots[slot]=null;
+  syncHpClamp();saveDirty=true;hudDirty=true;
+  toast(`已卸下 ${EQUIP_SLOT_LABELS[slot]}`);
+  openMenu('装备');
+}
+function equipWeapon(w){
+  if(w==='木弓'&&inv.bow<=0){toast('还没有木弓');return;}
+  if(w==='铁剑'&&inv.sword<=0){toast('还没有铁剑');return;}
+  player.weapon=w;syncHpClamp();saveDirty=true;toast(`已装备${w}`);hudDirty=true;openMenu('背包');
+}
+function enhanceWeapon(){
+  const cur=Math.floor(clampNum(player.weaponEnhance,0,MAX_WEAPON_ENHANCE,0));
+  if(cur>=MAX_WEAPON_ENHANCE){toast('武器已达最高强化 +3');return;}
+  if(inv.wood<3||inv.ore<2){toast('材料不足（需要木材 3、矿石 2）');return;}
+  inv.wood-=3;inv.ore-=2;player.weaponEnhance=cur+1;
+  saveDirty=true;hudDirty=true;toast(`武器强化至 +${player.weaponEnhance}（攻击 +4）`);
+  const title=document.getElementById('menutitle').textContent;
+  if(document.getElementById('menu').style.display==='flex')openMenu(title);
+}
+function usePotion(){
+  const st=computeStats();
+  if(inv.potion>0&&!player.isDead&&player.hp<st.maxHp){
+    inv.potion--;player.hp=Math.min(st.maxHp,player.hp+45);
+    saveDirty=true;toast('恢复生命');hudDirty=true;
+  }else toast('无法使用');
+  openMenu('背包');
+}
+function craftBow(){
+  if(inv.wood>=8&&inv.stone>=2){inv.wood-=8;inv.stone-=2;inv.bow=1;saveDirty=true;toast('制作成功：木弓');hudDirty=true;}
+  else toast('材料不足');
+  openMenu('制作');
+}
+function craftPotion(){
+  if(inv.ore>=3&&inv.gold>=2){inv.ore-=3;inv.gold-=2;inv.potion++;saveDirty=true;toast('制作成功：生命药水');hudDirty=true;}
+  else toast('材料不足');
+  openMenu('制作');
+}
+
+window.openMenu=openMenu;window.closeMenu=closeMenu;window.saveGame=saveGame;
+window.equipWeapon=equipWeapon;window.equipSlotItem=equipSlotItem;window.unequipSlot=unequipSlot;
+window.enhanceWeapon=enhanceWeapon;window.usePotion=usePotion;
+window.craftBow=craftBow;window.craftPotion=craftPotion;window.summonBoss=summonBoss;
+
+function action(a){
+  if(isGamePaused())return;
+  if(a==='left'||a==='right'||a==='jump'){held[a]=true;return;}
+  if(a==='mine')mine();if(a==='build')build();if(a==='attack')attack();if(a==='bow')shoot();
+  hudDirty=true;
+}
+document.querySelectorAll('[data-act]').forEach(b=>{
+  const a=b.dataset.act;
+  let activePointerId=null;
+  b.addEventListener('pointerdown',e=>{
+    e.preventDefault();
+    if(isGamePaused()||activePointerId!==null)return;
+    activePointerId=e.pointerId;
+    try{b.setPointerCapture(e.pointerId);}catch(_){}
+    action(a);
+  });
+  const release=e=>{
+    if(activePointerId!==null&&e.pointerId!==activePointerId)return;
+    activePointerId=null;
+    held[a]=false;
+  };
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,release));
+});
+addEventListener('contextmenu',e=>e.preventDefault());
+addEventListener('selectstart',e=>e.preventDefault());
+addEventListener('keydown',e=>{
+  if(isGamePaused())return;
+  keys[e.key]=true;
+  if([' ','ArrowUp','ArrowDown'].includes(e.key))e.preventDefault();
+  if(e.key==='j')attack();if(e.key==='k')mine();if(e.key==='l')build();
+});
+addEventListener('keyup',e=>keys[e.key]=false);
+canvas.addEventListener('pointerdown',e=>{
+  if(isGamePaused())return;
+  const scale=Math.min(1.35,Math.max(.8,W/700));
+  const wx=e.clientX/scale+cam.x,wy=e.clientY/scale+cam.y;
+  const tx=Math.floor(wx/T),ty=Math.floor(wy/T);
+  mineAt(tx,ty);
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){
+    bgPaused=true;
+    clearHeldInputs();
+    if(saveDirty)saveGame(true);
+  }else{
+    bgPaused=false;
+    last=0;
+    clearHeldInputs();
+    updateHUD();
+  }
+});
+addEventListener('pagehide',()=>{
+  bgPaused=true;
+  clearHeldInputs();
+  if(saveDirty)saveGame(true);
+});
+addEventListener('pageshow',()=>{
+  bgPaused=false;
+  last=0;
+  clearHeldInputs();
+  updateHUD();
+});
+})();
+</script>
+</body>
+</html>
